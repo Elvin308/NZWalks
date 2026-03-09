@@ -1,7 +1,7 @@
 ﻿using NZWalks.API.Models.Domain;
 using NZWalks.API.Models.DTO;
 
-namespace NZWalks.API.Models.Mappings
+namespace NZWalks.API.Mappings
 {
     public static class RegionMappings
     {
