@@ -1,7 +1,7 @@
 ﻿using NZWalks.API.Models.Domain;
 using NZWalks.API.Models.DTO;
 
-namespace NZWalks.API.Models.Mappings
+namespace NZWalks.API.Mappings
 {
     public static class RegionMappings
     {
@@ -14,6 +14,17 @@ namespace NZWalks.API.Models.Mappings
                 Code = region.Code,
                 RegionImageUrl = region.RegionImageUrl
             };
+        }
+
+        public static List<RegionDTO> ToDTO(this IEnumerable<Region> regions)
+        {
+            var regionList = new List<RegionDTO>();
+            foreach (var region in regions)
+            {
+                regionList.Add(region.ToDTO());
+            }
+
+            return regionList;
         }
 
         public static Region ToDM(this RegionDTO region)
@@ -37,12 +48,14 @@ namespace NZWalks.API.Models.Mappings
             };
         }
 
-
-        public static void UpdateDM(this UpdateRegionRequestDTO request, Region region)
+        public static Region ToDM(this UpdateRegionRequestDTO request)
         {
-            region.Code = request.Code;
-            region.Name = request.Name;
-            region.RegionImageUrl = request.RegionImageUrl;
+            return new Region
+            {
+                Code = request.Code,
+                Name = request.Name,
+                RegionImageUrl = request.RegionImageUrl
+            };
         }
     }
 }

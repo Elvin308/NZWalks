@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using NZWalks.API.Data;
+using NZWalks.API.Mappings;
 using NZWalks.API.Models.Domain;
 using NZWalks.API.Models.DTO;
-using NZWalks.API.Models.Mappings;
+using NZWalks.API.Repositories;
 
 namespace NZWalks.API.Controllers
 {
@@ -12,48 +14,37 @@ namespace NZWalks.API.Controllers
     public class RegionsController : ControllerBase
     {
 
-        private readonly NZWalks_DBContext _context;
+        private readonly IRegionRepository _regionRepository;
 
-        public RegionsController(NZWalks_DBContext context)
+        public RegionsController(IRegionRepository regionRepository)
         {
-            _context = context;
+            _regionRepository = regionRepository;
         }
 
         [HttpGet]
-        public IActionResult GetAll()
+        public async Task<IActionResult> GetAll()
         {
-            var regions = _context.Regions.ToList();
-
-            var regionDTO = new List<RegionDTO>();
-            foreach(var region in regions)
-            {
-                regionDTO.Add(region.ToDTO());
-            }
-
+            var regions = await _regionRepository.GetAllAsync();
+            var regionDTO = regions.ToDTO();
             return Ok(regionDTO);
         }
 
         [HttpGet]
         [Route("{id:Guid}")]
-        public IActionResult GetById([FromRoute] Guid id)
+        public async Task <IActionResult> GetById([FromRoute] Guid id)
         {
-            var region = _context.Regions.Where(x => x.Id == id).FirstOrDefault();
-
+            var region = await _regionRepository.GetByIdAsync(id);
             if(region is null) return NotFound();
-
             return Ok(region.ToDTO());
         }
 
         [HttpPost]
-        public IActionResult CreateRegion([FromBody] AddRegionRequestDTO request)
+        public async Task <IActionResult> CreateRegion([FromBody] AddRegionRequestDTO request)
         {
             if(request == null) return BadRequest();
 
             var regionDM = request.ToDM();
-
-            _context.Regions.Add(regionDM);
-            _context.SaveChanges();
-
+            regionDM = await _regionRepository.CreateAsync(regionDM);
             var regionDTO = regionDM.ToDTO();
 
             return CreatedAtAction(nameof(GetById), new { id = regionDTO.Id }, regionDTO);
@@ -61,15 +52,11 @@ namespace NZWalks.API.Controllers
 
         [HttpPut]
         [Route("{id:Guid}")]
-        public IActionResult UpdateRegion([FromRoute] Guid id, [FromBody] UpdateRegionRequestDTO request)
+        public async Task <IActionResult> UpdateRegion([FromRoute] Guid id, [FromBody] UpdateRegionRequestDTO request)
         {
-            var regionDM = _context.Regions.Where(x => x.Id == id).FirstOrDefault();
-            if (regionDM is null) return NotFound();
+            var regionDM = await _regionRepository.UpdateAsync(id, request.ToDM());
 
-            request.UpdateDM(regionDM);
-
-            _context.Regions.Update(regionDM);
-            _context.SaveChanges();
+            if(regionDM is null) return NotFound();
 
             var regionDTO = regionDM.ToDTO();
 
@@ -78,13 +65,10 @@ namespace NZWalks.API.Controllers
 
         [HttpDelete]
         [Route("{id:Guid}")]
-        public IActionResult DeleteRegion([FromRoute] Guid id)
+        public async Task <IActionResult> DeleteRegion([FromRoute] Guid id)
         {
-            var regionDM = _context.Regions.Where(x => x.Id == id).FirstOrDefault();
-            if (regionDM is null) return NotFound();
-
-            _context.Regions.Remove(regionDM);
-            _context.SaveChanges();
+            var regionDM = await _regionRepository.DeleteAsync(id);
+            if(regionDM is null) return NotFound();
 
             var regionDTO = regionDM.ToDTO();
 
