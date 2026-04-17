@@ -5,6 +5,7 @@ using NZWalks.API.Data;
 using NZWalks.API.Mappings;
 using NZWalks.API.Models.Domain;
 using NZWalks.API.Models.DTO;
+using NZWalks.API.Models.DTO.Regions;
 using NZWalks.API.Repositories;
 
 namespace NZWalks.API.Controllers
@@ -25,8 +26,7 @@ namespace NZWalks.API.Controllers
         public async Task<IActionResult> GetAll()
         {
             var regions = await _regionRepository.GetAllAsync();
-            var regionDTO = regions.ToDTO();
-            return Ok(regionDTO);
+            return Ok(regions.ToResponseList());
         }
 
         [HttpGet]
@@ -35,44 +35,42 @@ namespace NZWalks.API.Controllers
         {
             var region = await _regionRepository.GetByIdAsync(id);
             if(region is null) return NotFound();
-            return Ok(region.ToDTO());
+            return Ok(region.ToReponse());
         }
 
         [HttpPost]
-        public async Task <IActionResult> CreateRegion([FromBody] AddRegionRequestDTO request)
+        public async Task <IActionResult> CreateRegion([FromBody] CreateRegionRequest request)
         {
             if(request == null) return BadRequest();
 
-            var regionDM = request.ToDM();
-            regionDM = await _regionRepository.CreateAsync(regionDM);
-            var regionDTO = regionDM.ToDTO();
+            var regionEntity = request.ToEntity();
+            regionEntity = await _regionRepository.CreateAsync(regionEntity);
+            var regionResponse = regionEntity.ToReponse();
 
-            return CreatedAtAction(nameof(GetById), new { id = regionDTO.Id }, regionDTO);
+            return CreatedAtAction(nameof(GetById), new { id = regionResponse.Id }, regionResponse);
         }
 
         [HttpPut]
         [Route("{id:Guid}")]
-        public async Task <IActionResult> UpdateRegion([FromRoute] Guid id, [FromBody] UpdateRegionRequestDTO request)
+        public async Task <IActionResult> UpdateRegion([FromRoute] Guid id, [FromBody] UpdateRegionRequest request)
         {
-            var regionDM = await _regionRepository.UpdateAsync(id, request.ToDM());
+            var regionEntity = await _regionRepository.UpdateAsync(id, request.ToEntity());
 
-            if(regionDM is null) return NotFound();
+            if(regionEntity is null) return NotFound();
 
-            var regionDTO = regionDM.ToDTO();
+            var regionResponse = regionEntity.ToReponse();
 
-            return Ok(regionDTO);
+            return Ok(regionResponse);
         }
 
         [HttpDelete]
         [Route("{id:Guid}")]
         public async Task <IActionResult> DeleteRegion([FromRoute] Guid id)
         {
-            var regionDM = await _regionRepository.DeleteAsync(id);
-            if(regionDM is null) return NotFound();
+            var regionEntity = await _regionRepository.DeleteAsync(id);
+            if(regionEntity is null) return NotFound();
 
-            var regionDTO = regionDM.ToDTO();
-
-            return Ok(regionDTO);
+            return Ok(regionEntity.ToReponse());
         }
 
     }
